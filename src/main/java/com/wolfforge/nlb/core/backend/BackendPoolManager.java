@@ -93,7 +93,6 @@ public class BackendPoolManager implements HealthEventListener {
         if(node==null){ return; }
         node.incrementConnections();
         totalActiveConnections.incrementAndGet();
-
     }
 
     public void decrementConnection(String nodeId){
@@ -101,7 +100,6 @@ public class BackendPoolManager implements HealthEventListener {
         if(node==null){ return; }
         node.decrementConnections();
         totalActiveConnections.decrementAndGet();
-
     }
 
     @Override

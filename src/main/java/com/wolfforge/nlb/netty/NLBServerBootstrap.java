@@ -1,6 +1,7 @@
 package com.wolfforge.nlb.netty;
 
 import com.wolfforge.nlb.config.model.Listener;
+import com.wolfforge.nlb.core.backend.BackendPoolManager;
 import com.wolfforge.nlb.core.backend.BackendSelector;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.*;
@@ -10,6 +11,7 @@ import io.netty.channel.socket.nio.NioServerSocketChannel;
 
 public class NLBServerBootstrap {
     private static NLBServerBootstrap instance = new NLBServerBootstrap();
+    private final BackendPoolManager backendPoolManager = BackendPoolManager.getInstance();
 
     /**
      * Boss group:
@@ -59,7 +61,7 @@ public class NLBServerBootstrap {
                     protected void initChannel(SocketChannel socketChannel) throws Exception {
                          //A chain of handlers
                          socketChannel.pipeline().addLast(
-                                 new RequestRouterHandler(backendSelector, backendGroup)
+                                 new RequestRouterHandler(backendSelector, backendGroup, backendPoolManager)
                          );
                     }
                  });

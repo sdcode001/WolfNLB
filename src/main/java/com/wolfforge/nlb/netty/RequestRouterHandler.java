@@ -1,5 +1,6 @@
 package com.wolfforge.nlb.netty;
 
+import com.wolfforge.nlb.core.backend.BackendPoolManager;
 import com.wolfforge.nlb.core.backend.BackendSelector;
 import com.wolfforge.nlb.core.backend.model.BackendNodeRuntime;
 import com.wolfforge.nlb.core.strategy.model.ClientContext;
@@ -17,10 +18,12 @@ import java.net.InetSocketAddress;
 public final class RequestRouterHandler extends ChannelInboundHandlerAdapter {
     private final BackendSelector backendSelector;
     private final EventLoopGroup backendGroup;
+    private final BackendPoolManager backendPoolManager;
 
-    public RequestRouterHandler(BackendSelector backendSelector, EventLoopGroup backendGroup){
+    public RequestRouterHandler(BackendSelector backendSelector, EventLoopGroup backendGroup, BackendPoolManager backendPoolManager){
         this.backendGroup = backendGroup;
         this.backendSelector = backendSelector;
+        this.backendPoolManager = backendPoolManager;
     }
 
     //Executes when TCP handshake completed and Client connection is fully established
@@ -76,16 +79,17 @@ public final class RequestRouterHandler extends ChannelInboundHandlerAdapter {
                         return;
                     }
 
-                    System.out.println("Client:"+clientContext.getClientIp()+" ---connected--- "+"Backend:"+backendNodeRuntime.getConfig().getHost());
+                    System.out.println("Client:"+clientContext.getClientIp()+" ---connected--- "+"Backend:"+backendNodeRuntime.getConfig().getHost()+":"+backendNodeRuntime.getConfig().getPort());
 
                     Channel backendChannel = future.channel();
 
                     //Wire bidirectional proxy
-                    clientChannel.pipeline().addLast(new ProxyFrontendHandler(backendChannel));
-                    backendChannel.pipeline().addLast(new ProxyBackendHandler(clientChannel));
+                    clientChannel.pipeline().addLast(new ProxyFrontendHandler(backendChannel, backendNodeRuntime, backendPoolManager));
+                    backendChannel.pipeline().addLast(new ProxyBackendHandler(clientChannel, backendNodeRuntime, backendPoolManager));
 
                     //Now safe to read bytes
                     clientChannel.config().setAutoRead(true);
+                    this.backendPoolManager.incrementConnection(backendNodeRuntime.getConfig().getId());
                 });
 
     }

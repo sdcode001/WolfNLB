@@ -1,5 +1,7 @@
 package com.wolfforge.nlb.netty;
 
+import com.wolfforge.nlb.core.backend.BackendPoolManager;
+import com.wolfforge.nlb.core.backend.model.BackendNodeRuntime;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFutureListener;
@@ -21,9 +23,13 @@ It:
 */
 public final class ProxyFrontendHandler extends ChannelInboundHandlerAdapter {
     private final Channel backendChannel;
+    private final BackendPoolManager backendPoolManager;
+    private final BackendNodeRuntime backendNodeRuntime;
 
-    public ProxyFrontendHandler(Channel backendChannel) {
+    public ProxyFrontendHandler(Channel backendChannel, BackendNodeRuntime backendNodeRuntime, BackendPoolManager backendPoolManager) {
         this.backendChannel = backendChannel;
+        this.backendPoolManager = backendPoolManager;
+        this.backendNodeRuntime = backendNodeRuntime;
     }
 
     //It executes when ClientSocket becomes readable
@@ -49,12 +55,14 @@ public final class ProxyFrontendHandler extends ChannelInboundHandlerAdapter {
     //Executes when Client closed connection
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
+        this.backendPoolManager.decrementConnection(this.backendNodeRuntime.getConfig().getId());
         closeOnFlush(ctx.channel());
     }
 
     //Executes when unexpected runtime exceptions
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+        this.backendPoolManager.decrementConnection(this.backendNodeRuntime.getConfig().getId());
         closeOnFlush(ctx.channel());
     }
 

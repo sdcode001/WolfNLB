@@ -1,5 +1,7 @@
 package com.wolfforge.nlb.netty;
 
+import com.wolfforge.nlb.core.backend.BackendPoolManager;
+import com.wolfforge.nlb.core.backend.model.BackendNodeRuntime;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFutureListener;
@@ -22,9 +24,13 @@ It:
 */
 public final class ProxyBackendHandler extends ChannelInboundHandlerAdapter {
     private final Channel clientChannel;
+    private final BackendPoolManager backendPoolManager;
+    private final BackendNodeRuntime backendNodeRuntime;
 
-    public ProxyBackendHandler(Channel clientChannel) {
+    public ProxyBackendHandler(Channel clientChannel, BackendNodeRuntime backendNodeRuntime, BackendPoolManager backendPoolManager) {
         this.clientChannel = clientChannel;
+        this.backendPoolManager = backendPoolManager;
+        this.backendNodeRuntime = backendNodeRuntime;
     }
 
     //It executes when BackendSocket becomes readable
@@ -33,7 +39,7 @@ public final class ProxyBackendHandler extends ChannelInboundHandlerAdapter {
         if (clientChannel.isActive()) {
             //client is alive → forward ByteBuf to ClientChannel
             clientChannel.writeAndFlush(msg);
-            System.out.println("TCP Bytes: "+((InetSocketAddress)ctx.channel().remoteAddress()).getHostString()+" ----> "+((InetSocketAddress)clientChannel.remoteAddress()).getHostString());
+            System.out.println("TCP Bytes: "+((InetSocketAddress)clientChannel.remoteAddress()).getHostString()+ " <---- " +((InetSocketAddress)ctx.channel().remoteAddress()).getHostString());
         } else {
             //Client is dead → release ByteBuf. Prevents OutOfDirectMemoryError, Silent memory growth
             ReferenceCountUtil.release(msg);
@@ -50,12 +56,14 @@ public final class ProxyBackendHandler extends ChannelInboundHandlerAdapter {
     //Executes when Client closed connection
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
+        this.backendPoolManager.decrementConnection(this.backendNodeRuntime.getConfig().getId());
         closeOnFlush(ctx.channel());
     }
 
     //Executes when unexpected runtime exceptions
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+        this.backendPoolManager.decrementConnection(this.backendNodeRuntime.getConfig().getId());
         closeOnFlush(ctx.channel());
     }
 

@@ -79,7 +79,7 @@ public class HealthCheckTask implements Runnable{
            return true;
         }
         catch(Exception ex){
-            System.out.println(ex.getMessage()+" with "+backend.getConfig().getHost());
+            System.out.println(ex.getMessage()+" with "+backend.getConfig().getHost()+":"+backend.getConfig().getPort());
             return false;
         }
     }
