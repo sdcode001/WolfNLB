@@ -81,19 +81,42 @@ The system is fully driven by a JSON configuration file.
     "host": "0.0.0.0",
     "port": 9000
   },
+
   "loadBalancing": {
-    "strategy": "round_robin"
+    "strategy": "round-robin",
+    "stickyTimeoutMs": 0
   },
+
   "backends": [
-    { "id": "node-1", "host": "10.0.1.10", "port": 8080, "weight": 1 },
-    { "id": "node-2", "host": "10.0.1.11", "port": 8080, "weight": 1 }
+    {
+      "id": "node-1",
+      "host": "10.0.0.1",
+      "port": 8081,
+      "weight": 1
+    },
+    {
+      "id": "node-2",
+      "host": "10.0.0.2",
+      "port": 8081,
+      "weight": 1
+    }
   ],
+
   "healthCheck": {
     "enabled": true,
-    "intervalMs": 5000,
-    "timeoutMs": 2000,
-    "failureThreshold": 2,
-    "successThreshold": 1
+    "intervalMs": 3000,
+    "timeoutMs": 2000
+  },
+
+  "connectionLimits": {
+    "maxConnections": 10000,
+    "perBackendLimit": 5000,
+    "maxFallbackRetry": 3
+  },
+
+  "logging": {
+    "level": "INFO",
+    "accessLog": true
   }
 }
 ```
@@ -160,12 +183,12 @@ pickBackend(List<BackendNodeRuntime> activeBackends, ClientContext ctx)
 
 ### Supported Strategies
 
-| Strategy          | Description                                      |
-| ----------------- | ------------------------------------------------ |
-| Round Robin       | Cycles through backends sequentially             |
-| Least Connections | Routes to backend with fewest active connections |
-| Hash-Based        | Stable mapping using client IP or ID             |
-| Weighted          | Distributes traffic by backend capacity          |
+| Strategy          | Key          | Description                                      |
+| ----------------- |------------- | ------------------------------------------------ |
+| Round Robin       | round-robin  | Cycles through backends sequentially             |
+| Least Connections | least-conn   | Routes to backend with fewest active connections |
+| Hash-Based        |    hash      | Stable mapping using client IP or ID             |
+| Weighted          |  weighted    | Distributes traffic by backend capacity          |
 
 ---
 
